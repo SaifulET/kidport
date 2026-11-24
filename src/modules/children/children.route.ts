@@ -23,6 +23,7 @@ import { DaycareAccountService } from '../../services/DaycareAccountService';
 import { StorageService } from '../../services/StorageService';
 import { SocialResponseService } from '../../services/SocialResponseService';
 import { NotificationService } from '../../services/NotificationService';
+import { BillingService } from '../billing/billing.service';
 import { Child } from './child.model';
 import { CareCircleMembership } from '../care-circle/care-circle-membership.model';
 import { User } from '../users/user.model';
@@ -75,6 +76,8 @@ const queueCareCircleInvitation = async (input: {
 
   const child = await Child.findById(input.childId);
   if (!child) throw new AppError('Child not found', 404);
+  await BillingService.assertCareCircleAccess(input.invitedById);
+  await BillingService.assertFamilyCapacity(input.childId);
 
   const invitedUser = await User.findOne({ email, status: 'active' });
   if (invitedUser) {

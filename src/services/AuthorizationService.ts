@@ -24,6 +24,10 @@ export class AuthorizationService {
     const isOwner = child.createdBy.toString() === userId;
     if (isOwner) return { child, isOwner, daycareId: child.daycare?.toString() };
 
+    if ((child.caregivers || []).some((caregiverId) => caregiverId.toString() === userId)) {
+      return { child, isOwner: false, daycareId: child.daycare?.toString() };
+    }
+
     const membership = await CareCircleMembership.findOne({ childId, userId, status: 'active' });
     if (membership) return { child, isOwner: false, daycareId: child.daycare?.toString() };
 

@@ -12,6 +12,7 @@ import { EmailService } from '../../services/EmailService';
 import { CareCircleService } from '../../services/CareCircleService';
 import { InvitationWorkflowService } from '../../services/ObservationService';
 import { NotificationService } from '../../services/NotificationService';
+import { BillingService } from '../billing/billing.service';
 import { User } from '../users/user.model';
 import { Child } from '../children/child.model';
 import { Daycare } from '../daycare/daycare.model';
@@ -216,6 +217,8 @@ careCircleRouter.post(
     }
     const child = await Child.findById(req.params.childId);
     if (!child) throw new AppError('Child not found', 404);
+    await BillingService.assertCareCircleAccess(req.user!._id.toString());
+    await BillingService.assertFamilyCapacity(req.params.childId);
 
     const invitedUser = await User.findOne({ email, status: 'active' });
     if (invitedUser) {

@@ -17,6 +17,8 @@ import { reportsRouter } from '../modules/reports/reports.route';
 import { aiRouter } from '../modules/ai/ai.route';
 import { supportRouter } from '../modules/support/support.route';
 import { adminRouter } from '../modules/admin/admin.route';
+import { billingRouter } from '../modules/billing/billing.route';
+import { revenueCatWebhookRouter } from '../modules/billing/revenuecat-webhook.route';
 import { requireAuth } from '../middlewares/auth';
 import { ok, paginated } from '../utils/apiResponse';
 import { paginationFromQuery } from '../utils/pagination';
@@ -25,6 +27,8 @@ import { AccountDeletionService } from '../services/AccountDeletionService';
 export const v1Router = Router();
 
 v1Router.get('/health', (_req, res) => ok(res, 'API healthy', { version: 'v1' }));
+v1Router.use('/webhooks', revenueCatWebhookRouter);
+v1Router.use('/billing', requireAuth, billingRouter);
 v1Router.use('/admin', adminRouter);
 v1Router.use('/auth', authRouter);
 v1Router.use('/legal', legalRouter);

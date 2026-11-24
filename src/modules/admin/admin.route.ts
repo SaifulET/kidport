@@ -1117,7 +1117,19 @@ adminRouter.get('/subscriptions', asyncHandler(async (req, res) => {
       plan: subscription.planName,
       date: subscription.renewsAt ?? subscription.updatedAt,
       payment: subscription.paymentMethodLabel ?? 'Card',
-      status: subscription.status === 'active' ? 'Active' : subscription.status === 'cancelled' ? 'Cancelled' : 'Expiring',
+      status:
+        subscription.status === 'active'
+          ? 'Active'
+          : subscription.status === 'cancelled'
+            ? 'Cancelled'
+            : subscription.status === 'expired' || subscription.status === 'refunded' || subscription.status === 'inactive'
+              ? 'Expired'
+              : 'Expiring',
+      verifiedPlan: subscription.verifiedPlan,
+      entitlements: subscription.entitlements,
+      billingProvider: subscription.billingProvider,
+      productId: subscription.productId,
+      expiresAt: subscription.expiresAt,
       amountCents: subscription.amountCents,
       currency: subscription.currency,
       interval: subscription.planInterval

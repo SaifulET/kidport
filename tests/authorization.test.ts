@@ -43,6 +43,21 @@ describe('AuthorizationService child access', () => {
     await expect(AuthorizationService.getChildAccess(random._id.toString(), child._id.toString())).resolves.toBeNull();
   });
 
+  it('allows a listed co-parent caregiver', async () => {
+    const owner = await makeUser('owner@example.com');
+    const coparent = await makeUser('coparent@example.com');
+    const child = await Child.create({
+      fullName: 'A Child',
+      dateOfBirth: new Date('2022-01-01'),
+      createdBy: owner._id,
+      caregivers: [owner._id, coparent._id]
+    });
+
+    const access = await AuthorizationService.getChildAccess(coparent._id.toString(), child._id.toString());
+    expect(access?.child._id.toString()).toBe(child._id.toString());
+    expect(access?.isOwner).toBe(false);
+  });
+
   it('does not give daycare access before parent assignment is active', async () => {
     const owner = await makeUser('owner@example.com');
     const staff = await makeUser('staff@example.com');

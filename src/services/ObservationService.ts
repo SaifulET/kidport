@@ -15,6 +15,8 @@ import { StorageService, type StoredMedia } from './StorageService';
 import { AIAnalysisService } from './AIAnalysisService';
 import { DevelopmentScoringService } from './DevelopmentScoringService';
 import { ReportService } from './ReportService';
+import { AuthorizationService } from './AuthorizationService';
+import { BillingService } from '../modules/billing/billing.service';
 import { AppError } from '../utils/AppError';
 
 export type CreateObservationInput = {
@@ -212,7 +214,17 @@ export class ObservationService {
     }
   }
 
+  static async assertCanWriteObservation(userId: string, childId: string, options: { requirePlan?: boolean } = {}) {
+    const access = await AuthorizationService.getChildAccess(userId, childId);
+    if (!access) throw new AppError('You do not have access to this child', 403);
+    if (options.requirePlan !== false) {
+      await BillingService.assertObservationAccess(userId);
+    }
+    return access;
+  }
+
   static async create(input: CreateObservationInput) {
+    await this.assertCanWriteObservation(input.authorId, input.childId);
     const status = input.status ?? 'active';
     const isDraft = status === 'draft';
     const domainId = await this.resolveDomainId(input.domainId);
@@ -367,6 +379,9 @@ export class ObservationService {
 
     const currentStatus = observation.status === 'draft' ? 'draft' : 'active';
     const status = input.status ?? currentStatus;
+    await this.assertCanWriteObservation(input.userId, observation.childId.toString(), {
+      requirePlan: currentStatus === 'draft' && status === 'active'
+    });
     if (currentStatus === 'active' && status === 'draft') throw new AppError('Active observations cannot be changed back to draft', 400);
     const domainId = input.domainId !== undefined ? await this.resolveDomainId(input.domainId) : observation.domainId?.toString();
     const indicatorId = input.indicatorId !== undefined ? input.indicatorId : observation.indicatorId?.toString();

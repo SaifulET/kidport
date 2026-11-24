@@ -32,6 +32,9 @@ const schema = z.object({
   OPENAI_API_KEY: z.string().optional(),
   OPENAI_MODEL: z.string().default('gpt-4o-mini'),
   OPENAI_REQUEST_TIMEOUT_MS: z.coerce.number().int().positive().default(60000),
+  REVENUECAT_SECRET_API_KEY: z.string().optional(),
+  REVENUECAT_SANDBOX_API_KEY: z.string().optional(),
+  REVENUECAT_WEBHOOK_SECRET: z.string().optional(),
   FRONTEND_URL: z.string().url().default('http://localhost:3000'),
   MOBILE_DEEP_LINK: z.string().default('kidport://')
 });

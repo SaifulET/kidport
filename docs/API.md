@@ -80,6 +80,52 @@ Response:
 }
 ```
 
+## Billing
+
+Verified subscription state is stored server-side from RevenueCat. Mobile clients should call refresh after a purchase, restore, or app launch. Entitlements `observation_access` and `care_circle_access` gate observation writes and personal invitations.
+
+### POST `/billing/refresh`
+
+Auth: required. Empty body is accepted.
+
+Looks up the signed-in user in RevenueCat by Mongo `_id`, saves the verified plan, entitlements, billing provider, product ID, status, and expiration, then returns `200`.
+
+Response:
+
+```json
+{
+  "success": true,
+  "message": "Subscription refreshed",
+  "data": {
+    "id": "66f...",
+    "planName": "Family",
+    "verifiedPlan": "care_circle_access",
+    "entitlements": ["observation_access", "care_circle_access"],
+    "billingProvider": "apple",
+    "productId": "kidport_family_yearly",
+    "status": "active",
+    "environment": "production",
+    "expiresAt": "2027-01-01T00:00:00.000Z",
+    "renewsAt": "2027-01-01T00:00:00.000Z",
+    "lastVerifiedAt": "2026-11-24T00:00:00.000Z"
+  }
+}
+```
+
+Possible errors: `401`, `502`, `503`
+
+### POST `/webhooks/revenuecat`
+
+Auth: RevenueCat webhook secret in the `Authorization` header. Do not send a user JWT.
+
+Verifies the webhook signature, ignores duplicate `event.id` values, and reuses the billing refresh path for renewals, cancellations, expirations, and refunds. Sandbox events are stored separately from production.
+
+Possible errors: `400`, `401`, `503`
+
+Personal care-circle invitations require `care_circle_access` and are limited to 3 unique family members, including co-parents. Daycare invitations are not counted toward that family cap.
+
+Observation creation and draft publishing also require child access plus an active `observation_access` or `care_circle_access` entitlement when RevenueCat is configured.
+
 ## Auth
 
 ### POST `/auth/register`
@@ -1238,6 +1284,8 @@ Notes:
 - Daycare roles are rejected here. Use `/children/:childId/invitations` with `daycareId` for daycare invitations.
 - Duplicate active care-circle members or pending invitations are rejected.
 - Only the account matching the invited email can accept the invitation link.
+- Personal invitations require `care_circle_access` when RevenueCat is configured.
+- Families are limited to 3 unique people, including the owner and co-parents. Daycare staff are not counted.
 
 ### POST `/children/:childId/invitations`
 
@@ -2546,7 +2594,7 @@ Response:
 
 ### POST `/children/:childId/observations`
 
-Auth: required, child access required. Child owners, active care-circle caregivers, and active daycare members for a daycare-associated child can create observations.
+Auth: required, child access required. Child owners, listed co-parents/caregivers, active care-circle caregivers, and active daycare members for a daycare-associated child can create observations. Caregivers also need an active `observation_access` or `care_circle_access` plan when RevenueCat is configured.
 
 When an active daycare member creates an observation for an associated child, the observation is linked to that daycare assignment so daycare observation totals include it even before classroom placement.
 
@@ -2656,9 +2704,9 @@ Possible errors: `400`, `403`, `404`, `503`
 
 ### PATCH `/observations/:observationId`
 
-Auth: required, observation author required
+Auth: required, observation author required, child access required
 
-Updates an existing observation. Draft observations can be edited and published by sending `status: "active"` with the fields required for an active observation. Active observations can be updated by their author, but cannot be changed back to draft.
+Updates an existing observation. Draft observations can be edited and published by sending `status: "active"` with the fields required for an active observation. Publishing a draft also requires an active observation plan when RevenueCat is configured. Active observations can be updated by their author, but cannot be changed back to draft.
 
 Request body:
 
